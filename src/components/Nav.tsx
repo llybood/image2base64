@@ -1,31 +1,40 @@
 import { dict } from "@/lib/dict";
-import { BRAND, PAGES, pagePath, type Lang, type Page } from "@/lib/site";
+import { BRAND, PAGES, TOOLS_PATH, pagePath, type Lang, type Page } from "@/lib/site";
 import { LangMenu } from "./LangMenu";
 import { BrandMark } from "./tool/Icons";
 
 /**
- * One row: the wordmark, then the two tools, then the language menu.
+ * One row: the wordmark, then the two tools, then the tool hub, then the
+ * language menu.
  *
- * The two clusters answer two different questions and move along two
- * different axes of the route model:
+ * The two tabs switch between the two localized tools. "All tools" opens
+ * the English-only hub that carries the format pages, tutorials and text
+ * encoder/decoder — a crawl path to every one of them from every page,
+ * without turning the header into a nine-item menu.
  *
- *   - the tool tabs switch between the two tools, staying in the current
- *     language;
- *   - the language menu switches language, staying on the current tool.
+ * `page` is optional because the English-only tool pages are not part of
+ * the (language × page) model: they have no localized counterpart, so
+ * the language menu is omitted there rather than pointing at the wrong
+ * page. Every localized page still passes it.
  *
- * Both are built from real <a href> links rather than buttons. That
- * matters for two reasons: the rendered language always matches the URL
- * that canonical + hreflang advertise, and crawlers get followable links
- * along both dimensions instead of one.
+ * Both clusters are built from real <a href> links rather than buttons.
+ * That matters for two reasons: the rendered language always matches the
+ * URL that canonical + hreflang advertise, and crawlers get followable
+ * links along both dimensions instead of one.
  *
- * The row is allowed to wrap. It needs about 640px for the wordmark plus
- * two spelled-out tool labels plus the menu, so a phone gets two lines —
- * wordmark on the first, the cluster right-aligned on the second, which
- * reads as one deliberate block rather than as an overflow that was
- * tolerated. The alternative, shrinking the wordmark until it fits,
- * would undo the one thing this header is meant to state.
+ * The row is allowed to wrap. On a phone the cluster takes the second
+ * line rather than the labels shrinking — which reads as one deliberate
+ * block rather than an overflow that was tolerated.
  */
-export function Nav({ lang, page }: { lang: Lang; page: Page }) {
+export function Nav({
+  lang,
+  page,
+  toolsCurrent = false,
+}: {
+  lang: Lang;
+  page?: Page;
+  toolsCurrent?: boolean;
+}) {
   const d = dict[lang];
 
   return (
@@ -50,7 +59,17 @@ export function Nav({ lang, page }: { lang: Lang; page: Page }) {
             ))}
           </nav>
 
-          <LangMenu lang={lang} page={page} label={d.langMenuLabel} />
+          <a
+            className="nav__link"
+            href={TOOLS_PATH}
+            aria-current={toolsCurrent ? "true" : undefined}
+          >
+            {d.allTools}
+          </a>
+
+          {/* Only a localized page has a counterpart to switch to. The
+              English-only landing pages pass no page and get no menu. */}
+          {page && <LangMenu lang={lang} page={page} label={d.langMenuLabel} />}
         </div>
       </div>
     </header>

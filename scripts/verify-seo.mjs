@@ -99,7 +99,7 @@ const TARGETS = {
  * characters would either wave through a bloated Chinese description or
  * reject a perfectly fine English one.
  */
-const LIMITS = { title: 66, description: 200 };
+const LIMITS = { title: 66, titleChars: 60, description: 200 };
 
 /* ---------- routing, mirrored from src/lib/site.ts ----------
  *
@@ -142,6 +142,57 @@ function pagePath(lang, page) {
 
 /** Every (page, language) URL the site ships, in a stable order. */
 const ALL_PATHS = PAGES.flatMap((page) => LANGS.map((lang) => pagePath(lang, page)));
+
+/* ---------- English-only pages, mirrored from src/lib/landings.ts ----------
+ *
+ * These are not translations, so they have no hreflang set and are not
+ * part of PAGES × LANGS. Their targets are mirrored here for the same
+ * reason the localized ones are: a verifier that imports the table it
+ * checks cannot catch a page that was added to the table but never
+ * written, or written with the wrong keyword.
+ *
+ * `kind` drives which structured-data type is required — a guide that
+ * claims WebApplication would be a lie, and the check knows the
+ * difference.
+ */
+const LANDING_SLUGS = [
+  "png-to-base64",
+  "jpg-to-base64",
+  "svg-to-base64",
+  "base64-to-png",
+  "base64-decoder",
+  "base64-encoder",
+  "image-to-base64-javascript",
+  "image-to-base64-python",
+  "image-to-base64-html",
+];
+
+const LANDING_KIND = {
+  "png-to-base64": "encode",
+  "jpg-to-base64": "encode",
+  "svg-to-base64": "encode",
+  "base64-to-png": "decode",
+  "base64-decoder": "text",
+  "base64-encoder": "text",
+  "image-to-base64-javascript": "guide",
+  "image-to-base64-python": "guide",
+  "image-to-base64-html": "guide",
+};
+
+const LANDING_TARGETS = {
+  "png-to-base64": ["png to base64", "convert png to base64", "png to base64 converter", "png to data uri", "png base64 encoding"],
+  "jpg-to-base64": ["jpg to base64", "jpeg to base64", "convert jpg to base64", "jpg to base64 converter", "jpg to data uri"],
+  "svg-to-base64": ["svg to base64", "convert svg to base64", "svg to base64 converter", "svg to data uri", "base64 svg"],
+  "base64-to-png": ["base64 to png", "convert base64 to png", "base64 to png converter", "decode base64 to png", "base64 png decoder"],
+  "base64-decoder": ["base64 decoder", "decode base64", "base64 decode online", "base64 to text", "decode base64 string"],
+  "base64-encoder": ["base64 encoder", "encode base64", "base64 encode online", "text to base64", "base64 encode string"],
+  "image-to-base64-javascript": ["image to base64 javascript", "javascript image to base64", "convert image to base64 javascript", "file to base64 javascript", "canvas to base64 javascript"],
+  "image-to-base64-python": ["image to base64 python", "python image to base64", "convert image to base64 python", "python base64 encode image", "pil image to base64"],
+  "image-to-base64-html": ["image to base64 html", "base64 image html", "data uri image html", "img src base64", "embed image in html base64"],
+};
+
+const TOOLS_PATH = "/tools/";
+const landingPath = (slug) => `/${slug}/`;
 
 const CJK = /[\u2E80-\u9FFF\uFF00-\uFF60\u3000-\u303F]/;
 const width = (s) => [...s].reduce((n, c) => n + (CJK.test(c) ? 2 : 1), 0);
@@ -289,6 +340,13 @@ function checkPage(lang, page, file) {
       width(title) <= LIMITS.title,
       `title width ${width(title)} <= ${LIMITS.title} for "${title}"`,
       `raw length ${title.length}`
+    );
+    /* The brief caps the title at 60 characters outright, not just in
+       display width, so a title cannot lean on narrow glyphs to slip
+       past the width check. */
+    ok(
+      [...title].length <= LIMITS.titleChars,
+      `title ${[...title].length} characters <= ${LIMITS.titleChars} for "${title}"`
     );
   }
   if (desc) {
@@ -459,6 +517,9 @@ function checkPage(lang, page, file) {
   }
   ok(/aria-current="true"/.test(html), "current language marked with aria-current");
 
+  /* --- the tool hub is one click away from every page --- */
+  ok(html.includes(`href="${TOOLS_PATH}"`), "links to the tool hub");
+
   /* --- the domain the page claims to live at --- */
   if (realDomain) {
     const urls = metadataUrls(html);
@@ -472,6 +533,206 @@ function checkPage(lang, page, file) {
       urls.some((u) => u.startsWith(realDomain)),
       `metadata advertises the real domain (${realDomain})`
     );
+  }
+}
+
+/* ---------- English-only page checks ---------- */
+
+function checkLanding(slug) {
+  const file = join(OUT, slug, "index.html");
+  console.log(`\n=== LANDING / ${slug}  ${file} ===`);
+
+  if (!existsSync(file)) {
+    ok(false, `${file} exists`);
+    return;
+  }
+  const html = readFileSync(file, "utf8");
+  const text = visibleText(html);
+  const h1s = headings(html, 1);
+  const h2s = headings(html, 2);
+  const headingText = [...h1s, ...h2s].join(" \u0000 ").toLowerCase();
+
+  /* --- target query coverage, same rule as the localized pages --- */
+  for (const q of LANDING_TARGETS[slug]) {
+    ok(text.includes(q), `query in body text: "${q}"`);
+    ok(headingText.includes(q), `query in an H1/H2: "${q}"`);
+  }
+
+  /* --- title / description --- */
+  const title = attr(html, /<title[^>]*>([\s\S]*?)<\/title>/i);
+  const desc = attr(html, /<meta name="description" content="([^"]*)"/i);
+  ok(!!title, "has <title>");
+  ok(!!desc, "has meta description");
+  if (title) {
+    ok(
+      width(title) <= LIMITS.title,
+      `title width ${width(title)} <= ${LIMITS.title} for "${title}"`,
+      `raw length ${title.length}`
+    );
+    /* The brief caps the title at 60 characters outright, not just in
+       display width, so a title cannot lean on narrow glyphs to slip
+       past the width check. */
+    ok(
+      [...title].length <= LIMITS.titleChars,
+      `title ${[...title].length} characters <= ${LIMITS.titleChars} for "${title}"`
+    );
+  }
+  if (desc) {
+    ok(
+      width(desc) <= LIMITS.description,
+      `description width ${width(desc)} <= ${LIMITS.description}`,
+      `raw length ${desc.length}`
+    );
+  }
+
+  /* --- canonical, and the deliberate absence of hreflang --- */
+  const expected = landingPath(slug);
+  const canonical = attr(html, /<link rel="canonical" href="([^"]*)"/i);
+  ok(!!canonical, "has canonical");
+  if (canonical) {
+    ok(pathOf(canonical) === expected, `canonical is this page's own path (${expected})`, `got ${canonical}`);
+  }
+  ok(
+    Object.keys(alternates(html)).length === 0,
+    "declares no hreflang set (this page exists in English only)"
+  );
+
+  /* --- html lang --- */
+  const htmlLang = attr(html, /<html[^>]*\slang="([^"]+)"/i);
+  ok(htmlLang === "en", "<html lang> is en", `got ${htmlLang}`);
+
+  /* --- structure --- */
+  ok(h1s.length === 1, `exactly one <h1> (found ${h1s.length})`);
+  ok(h2s.length >= 5, `at least 5 <h2> sections (found ${h2s.length})`);
+
+  /* --- social cards --- */
+  for (const prop of ["og:title", "og:description", "og:url", "og:image", "og:type"]) {
+    ok(html.includes(`property="${prop}"`) || html.includes(`name="${prop}"`), `${prop} present`);
+  }
+  ok(
+    html.includes('name="twitter:card"') || html.includes('property="twitter:card"'),
+    "twitter:card present"
+  );
+  ok(/og-cover\.png/.test(html), "og:image points at the share card");
+
+  /* --- robots --- */
+  ok(/name="robots"[^>]*content="[^"]*index/.test(html), "page is indexable");
+
+  /* --- internal links: a hub of followable pages, not orphans --- */
+  ok(html.includes(`href="${TOOLS_PATH}"`), "links back to the tool hub");
+  const landingLinks = new Set(
+    [...html.matchAll(/href="(\/[a-z0-9-]+\/)"/gi)]
+      .map((m) => m[1])
+      .filter((href) => LANDING_SLUGS.includes(href.slice(1, -1)) && href !== expected)
+  );
+  ok(
+    landingLinks.size >= 3,
+    `links to at least 3 sibling tools (found ${landingLinks.size})`,
+    `found: ${[...landingLinks].join(", ")}`
+  );
+
+  /* --- structured data --- */
+  const jsonLdBlocks = [
+    ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi),
+  ].map((m) => m[1]);
+  ok(jsonLdBlocks.length >= 1, "has JSON-LD block");
+  let graph = null;
+  if (jsonLdBlocks.length) {
+    try {
+      const parsed = JSON.parse(jsonLdBlocks[0]);
+      graph = parsed["@graph"] || [parsed];
+      ok(true, "JSON-LD parses");
+    } catch (e) {
+      ok(false, "JSON-LD parses", e.message);
+    }
+  }
+  if (graph) {
+    const types = graph.map((n) => n["@type"]);
+    const wanted = LANDING_KIND[slug] === "guide" ? "TechArticle" : "WebApplication";
+    ok(types.includes(wanted), `JSON-LD main entity is ${wanted}`);
+    ok(types.includes("FAQPage"), "JSON-LD has FAQPage");
+    const faq = graph.find((n) => n["@type"] === "FAQPage");
+    const n = faq?.mainEntity?.length ?? 0;
+    ok(n >= 5, `FAQPage has >= 5 questions (found ${n})`);
+    if (wanted === "WebApplication") {
+      const app = graph.find((n) => n["@type"] === "WebApplication");
+      ok(app?.offers?.price === "0", "WebApplication declares a free offer");
+    }
+    ok(!JSON.stringify(graph).includes("aggregateRating"), "no fabricated aggregateRating");
+  }
+
+  /* --- the domain the page claims to live at --- */
+  if (realDomain) {
+    const urls = metadataUrls(html);
+    const stale = urls.filter((u) => u.includes("example.com"));
+    ok(
+      stale.length === 0,
+      "no placeholder domain left in canonical / og / hreflang / JSON-LD",
+      stale.length ? `found in: ${stale.join(" | ").slice(0, 220)}` : undefined
+    );
+    ok(
+      urls.some((u) => u.startsWith(realDomain)),
+      `metadata advertises the real domain (${realDomain})`
+    );
+  }
+}
+
+function checkToolsHub() {
+  const file = join(OUT, "tools", "index.html");
+  console.log(`\n=== HUB  ${file} ===`);
+
+  if (!existsSync(file)) {
+    ok(false, `${file} exists`);
+    return;
+  }
+  const html = readFileSync(file, "utf8");
+  const h1s = headings(html, 1);
+  const h2s = headings(html, 2);
+
+  const title = attr(html, /<title[^>]*>([\s\S]*?)<\/title>/i);
+  const desc = attr(html, /<meta name="description" content="([^"]*)"/i);
+  ok(!!title, "has <title>");
+  ok(!!desc, "has meta description");
+  if (title) {
+    ok(width(title) <= LIMITS.title, `title width ${width(title)} <= ${LIMITS.title}`, `raw length ${title.length}`);
+  }
+  if (desc) {
+    ok(
+      width(desc) <= LIMITS.description,
+      `description width ${width(desc)} <= ${LIMITS.description}`,
+      `raw length ${desc.length}`
+    );
+  }
+
+  const canonical = attr(html, /<link rel="canonical" href="([^"]*)"/i);
+  ok(!!canonical && pathOf(canonical) === TOOLS_PATH, `canonical is ${TOOLS_PATH}`, `got ${canonical}`);
+  ok(Object.keys(alternates(html)).length === 0, "declares no hreflang set");
+
+  const htmlLang = attr(html, /<html[^>]*\slang="([^"]+)"/i);
+  ok(htmlLang === "en", "<html lang> is en", `got ${htmlLang}`);
+
+  ok(h1s.length === 1, `exactly one <h1> (found ${h1s.length})`);
+  ok(h2s.length >= 5, `at least 5 <h2> sections (found ${h2s.length})`);
+  ok(/name="robots"[^>]*content="[^"]*index/.test(html), "page is indexable");
+
+  for (const slug of LANDING_SLUGS) {
+    ok(html.includes(`href="${landingPath(slug)}"`), `links to /${slug}/`);
+  }
+
+  const jsonLdBlocks = [
+    ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi),
+  ].map((m) => m[1]);
+  ok(jsonLdBlocks.length >= 1, "has JSON-LD block");
+  if (jsonLdBlocks.length) {
+    try {
+      const parsed = JSON.parse(jsonLdBlocks[0]);
+      const nodes = Array.isArray(parsed) ? parsed : parsed["@graph"] || [parsed];
+      ok(true, "JSON-LD parses");
+      ok(nodes.some((n) => n["@type"] === "ItemList"), "JSON-LD has ItemList");
+      ok(!JSON.stringify(nodes).includes("aggregateRating"), "no fabricated aggregateRating");
+    } catch (e) {
+      ok(false, "JSON-LD parses", e.message);
+    }
   }
 }
 
@@ -499,17 +760,22 @@ function checkSiteFiles() {
     }
 
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => pathOf(m[1]));
-    // One URL per (page, language) pair — six while the site ships two
-    // tools in three languages. Asserting the count against the routing
-    // table rather than a literal means adding a page cannot leave the
-    // sitemap silently short.
+    // One URL per (page, language) pair, plus the English-only hub and
+    // landings. Asserting the count against the routing tables rather
+    // than a literal means adding a page cannot leave the sitemap
+    // silently short.
+    const expectedUrls = ALL_PATHS.length + LANDING_SLUGS.length + 1;
     ok(
-      locs.length === ALL_PATHS.length,
-      `sitemap lists exactly ${ALL_PATHS.length} URLs, one per page × language (found ${locs.length})`
+      locs.length === expectedUrls,
+      `sitemap lists exactly ${expectedUrls} URLs (found ${locs.length})`
     );
     for (const p of ALL_PATHS) {
       ok(locs.includes(p), `sitemap lists ${p}`);
     }
+    for (const slug of LANDING_SLUGS) {
+      ok(locs.includes(landingPath(slug)), `sitemap lists ${landingPath(slug)}`);
+    }
+    ok(locs.includes(TOOLS_PATH), `sitemap lists ${TOOLS_PATH}`);
     // No duplicate <loc>: two entries for one URL is a sitemap error, and
     // an easy one to introduce when the list is generated.
     ok(new Set(locs).size === locs.length, "sitemap lists no URL twice");
@@ -526,8 +792,8 @@ function checkSiteFiles() {
      */
     const blocks = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => m[1]);
     ok(
-      blocks.length === ALL_PATHS.length,
-      `sitemap has one <url> block per page × language (found ${blocks.length})`
+      blocks.length === expectedUrls,
+      `sitemap has one <url> block per URL (found ${blocks.length})`
     );
 
     let decodeBlocks = 0;
@@ -597,6 +863,12 @@ ok(
   checked === PAGES.length * LANGS.length,
   `every page × language combination was checked (${checked})`
 );
+
+// Driven by LANDING_SLUGS, so a landing page cannot be added to the
+// registry and shipped without being checked.
+for (const slug of LANDING_SLUGS) checkLanding(slug);
+checkToolsHub();
+
 checkSiteFiles();
 
 console.log(`\n${"-".repeat(52)}`);

@@ -2,11 +2,12 @@
 
 [English](#english) · [中文](#中文)
 
-A pair of browser-side Base64 converters — image → Base64 and Base64 → image —
-built as a fully static Next.js site with **six independently indexable pages**:
-both tools in English, German and Chinese.
+A browser-side Base64 toolkit — image ⇄ Base64, text ⇄ Base64, plus
+format-specific converters and developer guides — built as a fully static
+Next.js site. The two main tools ship in English, German and Chinese, and
+nine English-only pages hang off the same `/tools/` hub.
 
-一个纯浏览器端运行的 Base64 双向转换工具（图片 ⇄ Base64），以 Next.js 全静态导出，两个工具 × 英、德、中三种语言，共六个可独立被搜索引擎索引的页面。
+一个纯浏览器端运行的 Base64 工具集（图片 ⇄ Base64、文本 ⇄ Base64，另有按格式划分的转换页与开发者教程），以 Next.js 全静态导出。两个主工具提供英、德、中三种语言版本，另有九个仅英文的页面统一挂在 `/tools/` 入口下。
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-15-black)
@@ -46,6 +47,26 @@ better than shrinking the wordmark back into a small label.
 They are separate pages rather than two tabs, because they are searched as two
 distinct query clusters: a page can only carry five H2 sections well, and the
 title and H1 of one page cannot lead both clusters at once.
+
+### The English-only pages
+
+Two tools cannot rank for "png to base64", "base64 decoder" and "image to base64
+in javascript" at the same time, so those queries get pages of their own:
+
+- **Format converters** — `/png-to-base64/`, `/jpg-to-base64/`,
+  `/svg-to-base64/`, `/base64-to-png/`. Each mounts the real converter and
+  carries copy about that format: PNG transparency, JPEG re-encoding, SVG as
+  text.
+- **Text toolbox** — `/base64-encoder/` and `/base64-decoder/`, an in-page
+  UTF-8 encoder/decoder that also normalises URL-safe and unpadded input.
+- **Developer guides** — `/image-to-base64-javascript/`, `…-python/` and
+  `…-html/`, with runnable FileReader, `b64encode` and data-URI examples.
+
+They are English-only by design, so each is **self-canonical with no hreflang
+set** — declaring German or Chinese alternates for a page that does not exist in
+those languages is exactly the lie this site's hreflang work avoids elsewhere.
+A `/tools/` hub groups every page, and every page links back to it plus three
+sibling tools, so the set is crawlable rather than orphaned.
 
 Alongside the tool itself, this is a reference implementation of a problem that
 trips up a lot of multilingual sites: **serving every language as its own real
@@ -183,13 +204,16 @@ npm run check    # both, in order
 ```
 
 `verify-seo.mjs` reads `out/` and runs its checks over **every page × language
-pair** — six of them. Per page it asserts: keyword coverage in both body and
-headings, title/description *pixel width* (not character count, which is
-misleading for CJK), canonical pointing at that page's own path, `<html lang>`,
-exactly one `<h1>`, ≥5 `<h2>`, Open Graph and Twitter tags, indexability,
-parseable JSON-LD with the expected types and the deliberate absence of
-`aggregateRating`, cross-language links, and `aria-current` on the active
-language.
+pair** — six of them — and then over each English-only page and the `/tools/`
+hub. Per localized page it asserts: keyword coverage in both body and headings,
+title/description *pixel width* (not character count, which is misleading for
+CJK), canonical pointing at that page's own path, `<html lang>`, exactly one
+`<h1>`, ≥5 `<h2>`, Open Graph and Twitter tags, indexability, parseable JSON-LD
+with the expected types and the deliberate absence of `aggregateRating`,
+cross-language links, and `aria-current` on the active language. The English-only
+passes assert the same shape, plus their own rule: a self-canonical and **no**
+hreflang set, a WebApplication (tools) or TechArticle (guides) entity, and links
+to at least three sibling pages.
 
 The hreflang assertions are the ones worth naming. Each of the three codes must
 point at **this page's counterpart** — the German decoder's `hreflang="de"` is
@@ -197,9 +221,10 @@ point at **this page's counterpart** — the German decoder's `hreflang="de"` is
 language's copy of *this* page. There is a second, explicit assertion that on
 the reverse page no annotation resolves to a language root, because that is the
 specific bug the page-aware routing exists to prevent. The sitemap is checked
-the same way: each of its six `<url>` blocks must pair with its own page, so a
-sitemap that lists six URLs but gives them all the same alternates block fails.
-It also exits non-zero if the build still carries the placeholder domain.
+the same way: each localized `<url>` block must pair with its own page, so a
+sitemap that lists six localized URLs but gives them all the same alternates
+block fails. Every English-only URL and the hub must also be listed, exactly
+once. It also exits non-zero if the build still carries the placeholder domain.
 
 `smoke.mjs` starts its own static server, drives headless Chrome over the
 DevTools Protocol using Node's built-in WebSocket, and **compares bytes rather
@@ -216,6 +241,11 @@ into the encoder, the Data URI it produces is copied across to the decoder the
 way a user would carry it, and the bytes that come out are compared with the
 originals. Neither tool is trusted on its own; the check only passes if both
 agree.
+
+A **text-tool pass** covers the English-only encoder/decoder: accented, CJK and
+emoji text is encoded, then decoded back from a paste that carries a `data:`
+prefix, line breaks, the URL-safe alphabet and missing padding — and illegal
+input is asserted to produce an error rather than silently wrong output.
 
 The header gets its own two passes, at 1440 px and at 360 px, because it is the
 part of the page whose layout is easiest to get wrong and hardest to notice.
@@ -239,6 +269,8 @@ src/
 │   ├── (en)/layout.tsx                        root layout, owns <html lang="en">
 │   ├── (en)/page.tsx                          →  /                        (image → base64)
 │   ├── (en)/base64-to-image/page.tsx          →  /base64-to-image/        (base64 → image)
+│   ├── (en)/<slug>/page.tsx                   →  nine English-only pages (one file each)
+│   ├── (en)/tools/page.tsx                    →  /tools/                  the hub
 │   ├── (de)/layout.tsx, de/page.tsx           →  /de/, /de/base64-to-image/
 │   ├── (zh)/layout.tsx, zh/page.tsx           →  /zh/, /zh/base64-to-image/
 │   ├── globals.css                            single source of truth for styling
@@ -248,6 +280,11 @@ src/
 │   ├── Nav.tsx, Hero.tsx, JsonLd.tsx, Markup.tsx
 │   ├── LangMenu.tsx                           the header's language disclosure
 │   ├── Workspace.tsx                          the encoder's "use client" boundary
+│   ├── landing/                               English-only page shell and parts:
+│   │   ├── LandingPage.tsx                    hero + tool + content + FAQ + links
+│   │   ├── TextTool.tsx                       UTF-8 text encoder/decoder (client)
+│   │   ├── content/                           copy for the nine pages
+│   │   └── RelatedTools / LandingFaq / LandingJsonLd / …
 │   ├── tool/
 │   │   ├── Decoder.tsx                        the decoder's "use client" boundary
 │   │   ├── UploadCard / ResultCard / SideColumn   encoder UI
@@ -263,6 +300,9 @@ src/
 │   │                                          missing translation fails the build
 │   ├── faq.ts                                 per page and language; one source for
 │   │                                          both the accordion and the FAQPage
+│   ├── landings.ts                            English-only registry: slugs, copy,
+│   │                                          targets, metadata, hub groups
+│   ├── landingFaq.ts                          FAQ data for the nine English pages
 │   ├── convert.ts                             encoding core; error *codes*, not prose
 │   └── decode.ts                              decoding core; sniffing, normalisation
 │                                              and the four validation layers

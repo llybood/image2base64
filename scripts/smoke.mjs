@@ -759,6 +759,120 @@ const DECODE_PATHS = {
   de: "/de/base64-to-image/",
 };
 
+/* ------------------------------------------------------------------ *
+ * Text tool — the encoder/decoder under /base64-encoder/ and
+ * /base64-decoder/. The image tests prove the byte pipeline; this one
+ * proves the other half: UTF-8 in, UTF-8 out, with the normalisation
+ * real pastes need (data URI prefix, line breaks, URL-safe alphabet,
+ * missing padding) and a clear error for input that is not base64.
+ * ------------------------------------------------------------------ */
+
+async function testTextTool(cdp, origin) {
+  console.log("\n=== TEXT TOOL  /base64-encoder/ + /base64-decoder/ ===");
+
+  const sample = "Grüße, 世界 🙂";
+  const expected = Buffer.from(sample, "utf8").toString("base64");
+
+  /** Wait until React controls the tabs, then leave a known one active. */
+  const hydrateThenSelect = async (index) => {
+    const hydrated = await cdp.waitFor(
+      `(async () => {
+         const tabs = document.querySelectorAll('.tab');
+         if (tabs.length < 2) return false;
+         tabs[1].click();
+         await new Promise((r) => setTimeout(r, 60));
+         const flipped = tabs[1].getAttribute('aria-selected') === 'true';
+         tabs[0].click();
+         await new Promise((r) => setTimeout(r, 60));
+         return flipped && tabs[0].getAttribute('aria-selected') === 'true';
+       })()`,
+      { timeout: 15000 }
+    );
+    if (!hydrated) return false;
+    await cdp.eval(`document.querySelectorAll('.tab')[${index}].click(); true`);
+    return cdp.waitFor(
+      `document.querySelectorAll('.tab')[${index}].getAttribute('aria-selected') === 'true'`,
+      { timeout: 3000 }
+    );
+  };
+
+  const setInput = (value) =>
+    cdp.eval(`(() => {
+      const ta = document.querySelector('#text-input');
+      if (!ta) return false;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      setter.call(ta, ${JSON.stringify(value)});
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
+    })()`);
+
+  const readOutput = () =>
+    cdp.eval(`(() => {
+      const pre = document.querySelector('.codebox pre');
+      return pre ? pre.textContent : null;
+    })()`);
+
+  await cdp.send("Page.navigate", { url: origin + "/base64-encoder/" });
+  await cdp.waitFor("document.readyState === 'complete'");
+  const encReady = await hydrateThenSelect(0);
+  ok(!!encReady, "text encoder hydrates with Encode selected");
+  if (!encReady) return;
+
+  await setInput(sample);
+  const encoded = await cdp.waitFor(
+    `document.querySelector('.codebox pre')?.textContent === ${JSON.stringify(expected)}`,
+    { timeout: 5000 }
+  );
+  ok(!!encoded, "UTF-8 text encodes to the expected base64", `got ${await readOutput()}`);
+
+  const counts = await cdp.eval(`(() => {
+    const note = document.querySelector('.result__note');
+    return note ? note.textContent : '';
+  })()`);
+  ok(counts.includes("133%"), "the size note reports the base64 overhead", counts);
+
+  /* ---- decoder: the same payload, wrapped the way real pastes are ---- */
+  await cdp.send("Page.navigate", { url: origin + "/base64-decoder/" });
+  await cdp.waitFor("document.readyState === 'complete'");
+  const decReady = await hydrateThenSelect(1);
+  ok(!!decReady, "text decoder hydrates with Decode selected");
+  if (!decReady) return;
+
+  const wrapped = `data:image/png;base64,\n  ${expected.slice(0, 16)}\n${expected.slice(16)}`;
+  await setInput(wrapped);
+  const decoded = await cdp.waitFor(
+    `document.querySelector('.codebox pre')?.textContent === ${JSON.stringify(sample)}`,
+    { timeout: 5000 }
+  );
+  ok(!!decoded, "decoder strips the prefix and line breaks, then restores UTF-8", `got ${await readOutput()}`);
+
+  /* URL-safe alphabet, no padding, a non-ASCII result. */
+  await setInput("w7_Dv8O_");
+  const urlSafe = await cdp.waitFor(
+    `document.querySelector('.codebox pre')?.textContent === "ÿÿÿ"`,
+    { timeout: 5000 }
+  );
+  ok(!!urlSafe, "decoder accepts URL-safe base64 (_ instead of /)", `got ${await readOutput()}`);
+
+  /* Missing padding is restored before decoding. */
+  await setInput("aGk");
+  const padded = await cdp.waitFor(
+    `document.querySelector('.codebox pre')?.textContent === "hi"`,
+    { timeout: 5000 }
+  );
+  ok(!!padded, "decoder restores missing padding", `got ${await readOutput()}`);
+
+  /* Bad input is an error, not silently wrong output. */
+  await setInput("not base64 !!!");
+  const alertText = await cdp.waitFor(
+    `document.querySelector('.alert--error')?.textContent || false`,
+    { timeout: 5000 }
+  );
+  ok(!!alertText, "illegal input produces an error message", String(alertText).slice(0, 120));
+  const emptyOutput = await readOutput();
+  ok(emptyOutput === "The decoded text appears here.", "no output is shown for invalid input", emptyOutput);
+}
+
 async function testWideHeader(cdp, origin, path, lang, consoleErrors) {
   console.log(`\n=== WIDE 1440px  ${path} ===`);
 
@@ -1106,6 +1220,11 @@ try {
   /* The strongest check in the file, and the only one that exercises both
      tools against each other rather than against a fixture. */
   await testCrossToolRoundTrip(cdp, origin, consoleErrors);
+
+  /* The English-only text tools: UTF-8 round trip plus the normalisation
+     the image tests do not cover. */
+  currentPath = "/base64-decoder/";
+  await testTextTool(cdp, origin);
 
   /* The header tests emulate a viewport, so they run last. Two widths,
      because the header is one row on a desktop and two on a phone, and

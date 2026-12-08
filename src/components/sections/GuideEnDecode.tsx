@@ -26,6 +26,12 @@ export function GuideEnDecode() {
             from a token. This decoder normalises all of them before it looks at a single byte, so
             the format of the string is never something you have to clean up by hand.
           </p>
+          <p>
+            If you arrived with an image and need the string instead, the{" "}
+            <a href="/">image to base64 converter</a> is this tool in the other direction. For a
+            closer look at the most common output format,{" "}
+            <a href="/base64-to-png/">base64 to PNG</a> covers the PNG case end to end.
+          </p>
         </div>
 
         <div className="cards3" style={{ marginTop: 28 }}>

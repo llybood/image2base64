@@ -116,6 +116,7 @@ const zh = {
   faqHeading: "常见问题",
   decFaqHeading: "常见问题",
   toolNavLabel: "工具切换",
+  allTools: "全部工具",
   /* Spelled out rather than an arrow glyph. A bare "→" reads as a
      direction indicator (which way does it go?), while the two tabs are
      two *tools*, not two steps. "to" names the conversion instead. */
@@ -303,6 +304,7 @@ const en: Record<keyof typeof zh, string> = {
   faqHeading: "Frequently asked questions",
   decFaqHeading: "Frequently asked questions",
   toolNavLabel: "Tool switcher",
+  allTools: "All tools",
   /* See the zh dictionary for why this is not an arrow. */
   toolEncode: "Image to Base64",
   toolDecode: "Base64 to Image",
@@ -502,6 +504,7 @@ const de: Record<keyof typeof zh, string> = {
   faqHeading: "Häufige Fragen",
   decFaqHeading: "Häufige Fragen",
   toolNavLabel: "Werkzeugwechsel",
+  allTools: "Alle Werkzeuge",
   /* "zu" is the German counterpart of the English "to"; the arrow would
      have the same direction-indicator problem here. */
   toolEncode: "Bild zu Base64",

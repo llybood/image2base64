@@ -26,6 +26,14 @@ export function GuideEn() {
             above the result are directly comparable no matter how the image arrived — you are never
             comparing a measured value against a guessed one.
           </p>
+          <p>
+            If you are working with one format in particular, the{" "}
+            <a href="/png-to-base64/">PNG to base64</a> and{" "}
+            <a href="/svg-to-base64/">SVG to base64</a> pages go through the format-specific
+            trade-offs. For the opposite direction — a string back to a file — the{" "}
+            <a href="/base64-to-image/">base64 to image converter</a> reads the same bytes
+            backwards.
+          </p>
         </div>
 
         <div className="cards3" style={{ marginTop: 28 }}>

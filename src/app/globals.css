@@ -90,7 +90,7 @@ button,input,textarea{ font:inherit; color:inherit; }
 .nav__brand svg{ display:block; flex:none; }
 .nav__right{
   margin-left:auto;
-  display:flex; align-items:center; gap:14px;
+  display:flex; align-items:center; flex-wrap:wrap; gap:14px;
 }
 
 /* ---- header: tool tabs ----------------------------------------
@@ -110,11 +110,33 @@ button,input,textarea{ font:inherit; color:inherit; }
 .tools__btn:hover{ color:#fff; background:rgba(255,255,255,.1); }
 .tools__btn[aria-current="true"]{ color:#fff; background:var(--primary); font-weight:600; }
 
+/* ---- header: tool hub link ------------------------------------
+   A third destination, but not a third half of the segmented control:
+   it leaves the two-way choice rather than extending it, so it is a
+   separate bordered pill. */
+.nav__link{
+  display:inline-block; white-space:nowrap;
+  font-size:13px; line-height:1; padding:8px 12px;
+  color:#e8e8ed; text-decoration:none;
+  border:1px solid rgba(255,255,255,.24); border-radius:var(--r-sm);
+  transition:background .18s ease, border-color .18s ease;
+}
+.nav__link:hover{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.4); }
+.nav__link[aria-current="true"]{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.44); color:#fff; }
+
 /* ---- header: language menu ------------------------------------
    Collapsed until asked. The trigger states what the control is, not
    where you currently are — the current language is marked inside the
    menu — so its width never changes as languages are added. */
 .langmenu{ position:relative; }
+/* Keep the language control at the right edge of its row when the
+   header wraps. At 360px the tabs and the hub link fill the first
+   cluster row and the menu lands alone on the second; right-aligning it
+   keeps the dropdown panel — which is anchored to this element's right
+   edge — inside the viewport instead of hanging off the left. On wider
+   screens the cluster is shrink-to-fit, so there is no free space for
+   the auto margin to consume and the row is unchanged. */
+.nav__right .langmenu{ margin-left:auto; }
 .langmenu__btn{
   display:inline-flex; align-items:center; gap:7px;
   list-style:none; cursor:pointer; white-space:nowrap;
@@ -158,6 +180,7 @@ button,input,textarea{ font:inherit; color:inherit; }
   .nav__inner{ padding-top:12px; padding-bottom:12px; gap:10px 12px; }
   .nav__brand{ font-size:18px; }
   .tools__btn{ font-size:12px; padding:8px 11px; }
+  .nav__link{ font-size:12px; padding:8px 10px; }
   .langmenu__btn{ padding:8px 10px; }
   .langmenu__word{ display:none; }
   .langmenu__panel{ min-width:158px; }
@@ -180,6 +203,13 @@ button,input,textarea{ font:inherit; color:inherit; }
 }
 .hero__actions{
   margin-top:28px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+}
+/* Set on guide pages only, directly under the hero. The date is a
+   <time> element with the ISO value in datetime, so the visible and
+   machine-readable forms cannot drift apart. */
+.byline{
+  margin:0; padding:0 0 8px;
+  font-size:13px; line-height:1.5; color:var(--ink-48);
 }
 
 /* ============================================================
@@ -593,6 +623,30 @@ button,input,textarea{ font:inherit; color:inherit; }
 .mini__k{
   font-size:12px; font-weight:600; letter-spacing:.06em;
   color:var(--primary); text-transform:uppercase;
+}
+
+/* A card that is itself a link (the related-tools grid). Inherits the
+   card's look, gains only an affordance on hover — the whole card being
+   clickable is the point, so it must not read as an underlined sentence. */
+a.mini{ color:inherit; text-decoration:none; border-bottom:0; transition:border-color .18s ease, transform .18s ease; }
+a.mini:hover{ border-color:var(--primary); transform:translateY(-1px); }
+a.mini:hover h3{ color:var(--primary); }
+a.mini h3{ transition:color .18s ease; }
+
+/* ---- code blocks in tutorial pages ---- */
+.codeblock{
+  margin:0 0 20px; max-width:920px;
+  background:var(--code-bg); border-radius:var(--r-md);
+  padding:18px 20px; overflow:auto;
+}
+.codeblock code{
+  display:block; background:none; border:0; padding:0;
+  color:#e8e8ed; font-size:13px; line-height:1.65;
+  white-space:pre;
+}
+.codeblock figcaption{
+  margin:0 0 10px; font-size:12px; letter-spacing:.04em;
+  text-transform:uppercase; color:#8e8e93;
 }
 
 /* ---- keyword chips (visible, contextual) ---- */

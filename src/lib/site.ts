@@ -59,6 +59,11 @@ export type Lang = "zh" | "en" | "de";
 
 export const DEFAULT_LANG: Lang = "en";
 
+/** The English-only tool hub. It sits outside the (language × page)
+    model: the format pages and tutorials it lists ship in English only,
+    so there is no hreflang set to declare for them. */
+export const TOOLS_PATH = "/tools/";
+
 /** Every language the site ships, default first. Order drives the
     language switcher, the hreflang set and the sitemap listing, so
     ordering only ever has to be corrected in this one place.
@@ -381,9 +386,14 @@ export const TARGET_QUERIES: Record<Page, Record<Lang, TargetQuery[]>> = {
     glyphs counted double — the verifier measures it that way. */
 export const TITLES: Record<Page, Record<Lang, string>> = {
   encode: {
-    zh: "图片转 Base64 在线工具 - 图片 URL 转 Base64 与 Base64 编码",
-    en: "Image to Base64 Converter - Convert Image URL to Base64 Online",
-    de: "Bild zu Base64 Konverter - Bild in Base64 umwandeln online",
+    zh: "图片转 Base64 在线 - PNG、JPG、WebP、SVG 免费，不上传",
+    /* The second half names the formats people actually search for
+       ("png to base64", "jpg to base64", "svg to base64") instead of
+       "convert image URL to base64", which is a 20-a-month query. The
+       primary head term stays first, and the whole title stays inside
+       the 60-character budget the brief sets. */
+    en: "Image to Base64 – PNG, JPG, WebP, SVG (Free, No Upload)",
+    de: "Bild zu Base64 – PNG, JPG, WebP, SVG gratis, ohne Upload",
   },
   decode: {
     zh: "Base64 转图片在线工具 - Base64 解码还原 PNG/JPG 图片",
@@ -398,9 +408,9 @@ export const TITLES: Record<Page, Record<Lang, string>> = {
    as stuffing and still get cut off. */
 export const DESCRIPTIONS: Record<Page, Record<Lang, string>> = {
   encode: {
-    zh: "免费在线图片转 Base64 工具：本地图片或图片 URL 转 Base64，一键完成 Base64 编码，输出 Data URI 与纯 Base64，并显示原始大小与体积增幅。",
-    en: "Free image to base64 converter — convert image to base64 online from a file, a paste or an image URL, and base64 encode PNG, JPG, GIF, WebP or SVG.",
-    de: "Kostenloser Bild-zu-Base64-Konverter: Bild als Datei, per Einfügen oder über eine Bild-URL in Base64 umwandeln – Data URI und reiner Base64-String, ohne Upload.",
+    zh: "免费在线图片转 Base64 工具：本地图片、粘贴或图片 URL 转 Base64，支持 PNG、JPG、WebP、SVG，输出 Data URI 与纯 Base64，全程浏览器本地处理，不上传。",
+    en: "Free image to base64 converter: drop a file, paste an image or link a remote picture, and copy PNG, JPG, WebP or SVG as a data URI or raw base64. Nothing is uploaded.",
+    de: "Kostenloser Bild-zu-Base64-Konverter: Bild als Datei, per Einfügen oder über eine Bild-URL umwandeln – PNG, JPG, WebP oder SVG als Data URI oder reiner Base64-String, ohne Upload.",
   },
   decode: {
     zh: "免费在线 Base64 转图片工具：粘贴 Base64 字符串或 Data URI 即可解码还原为 PNG、JPG、WebP、SVG 图片，可预览与下载，全程浏览器本地处理。",

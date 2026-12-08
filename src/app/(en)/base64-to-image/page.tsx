@@ -4,6 +4,7 @@ import { Nav } from "@/components/Nav";
 import { Decoder } from "@/components/tool/Decoder";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { GuideEnDecode } from "@/components/sections/GuideEnDecode";
+import { RelatedTools } from "@/components/landing/RelatedTools";
 import { buildMetadata } from "@/lib/site";
 
 /** Metadata is declared per page, never on the group layout — that
@@ -18,6 +19,11 @@ export default function Page() {
       <Hero lang="en" page="decode" />
       <Decoder lang="en" />
       <GuideEnDecode />
+      <RelatedTools
+        slugs={["base64-to-png", "base64-decoder", "png-to-base64", "base64-encoder"]}
+        heading="More base64 tools"
+        lede="Format-specific decoders and the text counterpart, all running in the browser."
+      />
       <FaqSection lang="en" page="decode" />
       <Footer lang="en" page="decode" />
       <JsonLd lang="en" page="decode" />

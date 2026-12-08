@@ -3,12 +3,14 @@ import {
   DEFAULT_LANG,
   LANGS,
   PAGES,
+  TOOLS_PATH,
   absoluteHreflangMap,
   abs,
   pagePath,
   type Lang,
   type Page,
 } from "@/lib/site";
+import { LANDING_SLUGS, landingPath } from "@/lib/landings";
 
 export const dynamic = "force-static";
 
@@ -26,7 +28,8 @@ function buildDate(): string {
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = buildDate();
 
-  // One entry per (page, language) pair — six as the site stands.
+  // One entry per (page, language) pair — the localized site. The
+  // English-only tool and guide pages are appended below.
   //
   // The outer loop is over pages, so each page's languages are listed
   // together and every entry carries that *page's* alternates block. The
@@ -43,6 +46,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     for (const lang of LANGS) {
       entries.push(entry(lang, page, languages, lastModified));
     }
+  }
+
+  // The English-only pages. No alternates block: they exist once, and
+  // declaring languages that do not exist would be a false signal. The
+  // hub leads its group with the highest priority.
+  entries.push({
+    url: abs(TOOLS_PATH),
+    lastModified,
+    changeFrequency: "monthly",
+    priority: 0.9,
+  });
+
+  for (const slug of LANDING_SLUGS) {
+    entries.push({
+      url: abs(landingPath(slug)),
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    });
   }
 
   return entries;

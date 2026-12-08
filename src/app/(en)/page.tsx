@@ -4,6 +4,7 @@ import { Nav } from "@/components/Nav";
 import { Workspace } from "@/components/Workspace";
 import { FaqSection } from "@/components/sections/FaqSection";
 import { GuideEn } from "@/components/sections/GuideEn";
+import { RelatedTools } from "@/components/landing/RelatedTools";
 import { buildMetadata } from "@/lib/site";
 
 /**
@@ -24,6 +25,11 @@ export default function Page() {
       <Hero lang="en" page="encode" />
       <Workspace lang="en" />
       <GuideEn />
+      <RelatedTools
+        slugs={["png-to-base64", "jpg-to-base64", "svg-to-base64", "base64-to-png"]}
+        heading="Convert a specific image format"
+        lede="The same encoder with a page of its own for the format you are working in, plus the reverse tool."
+      />
       <FaqSection lang="en" page="encode" />
       <Footer lang="en" page="encode" />
       <JsonLd lang="en" page="encode" />
