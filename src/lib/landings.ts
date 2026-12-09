@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BRAND, SITE_URL, TOOLS_PATH, abs } from "./site";
+import { ARTICLE_AUTHOR_NAME, BRAND, SITE_URL, TOOLS_PATH, abs } from "./site";
 
 /* ============================================================
    English-only tool and guide pages.
@@ -382,7 +382,8 @@ export function buildLandingMetadata(slug: LandingSlug): Metadata {
     description: l.description,
     keywords: l.keywords,
     applicationName: BRAND,
-    authors: [{ name: BRAND }],
+    // A guide is bylined by its author; tool pages stay with the brand.
+    authors: [{ name: l.kind === "guide" ? ARTICLE_AUTHOR_NAME : BRAND }],
     creator: BRAND,
     publisher: BRAND,
     /* No hreflang set: this page exists in English only. A self-canonical

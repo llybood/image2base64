@@ -122,6 +122,9 @@ const LIMITS = { title: 66, titleChars: 60, description: 200 };
  */
 const LANGS = ["en", "de", "zh"];
 const PAGES = ["encode", "decode"];
+/** Mirrors BRAND in src/lib/site.ts. A Person may not carry the brand's
+    name, so the verifier has to know the literal, not import it. */
+const BRAND = "Base64 Studio";
 const HTML_LANG = { en: "en", zh: "zh-CN", de: "de" };
 const DEFAULT_LANG = "en";
 
@@ -795,6 +798,17 @@ function checkLanding(slug) {
       ok(
         typeof authorName === "string" && authorName.trim().length > 1,
         "TechArticle author has a name"
+      );
+      // A Person who is actually the brand is the mismatch this check
+      // exists for: the type would say person while the name says org.
+      ok(authorName !== BRAND, "TechArticle author is not the brand name");
+      const authorLinks = [
+        art?.author?.url,
+        ...(Array.isArray(art?.author?.sameAs) ? art.author.sameAs : []),
+      ].filter(Boolean);
+      ok(
+        authorLinks.some((u) => String(u).includes("github.com/llybood")),
+        "TechArticle author is backed by the GitHub profile"
       );
       ok(
         typeof authorName === "string" && text.includes(`by ${authorName.toLowerCase()}`),

@@ -438,16 +438,25 @@ export const MODIFIED: Record<Page, Record<Lang, string>> = {
 };
 
 /**
- * Byline for the developer guides. Operations supplies the display name;
- * both the visible byline and TechArticle read this constant, so changing
- * it once updates the page and the structured data together. The brief
- * asks for a Person rather than the brand, hence the type split below.
+ * Byline for the developer guides.
+ *
+ * A Person must be a person: labelling the brand as the author is worse
+ * than the original Organization. The name below is the identity the
+ * repository already publishes — package.json's author, the copyright
+ * line and the GitHub account are all this handle — and the url makes
+ * the identity verifiable, which an invented human name would not.
+ * Both the visible byline and TechArticle read these constants, so
+ * changing the display name is a one-line edit that updates the page
+ * and the structured data together.
  */
-export const ARTICLE_AUTHOR_NAME = "Base64 Studio";
+export const ARTICLE_AUTHOR_NAME = "llybood";
+
+export const ARTICLE_AUTHOR_URL = "https://github.com/llybood";
 
 export const ARTICLE_AUTHOR = {
   "@type": "Person",
   name: ARTICLE_AUTHOR_NAME,
+  url: ARTICLE_AUTHOR_URL,
 } as const;
 
 export const OG_ALT: Record<Page, Record<Lang, string>> = {
