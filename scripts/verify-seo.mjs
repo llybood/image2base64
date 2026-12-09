@@ -122,8 +122,8 @@ const LIMITS = { title: 66, titleChars: 60, description: 200 };
  */
 const LANGS = ["en", "de", "zh"];
 const PAGES = ["encode", "decode"];
-/** Mirrors BRAND in src/lib/site.ts. A Person may not carry the brand's
-    name, so the verifier has to know the literal, not import it. */
+/** Mirrors BRAND in src/lib/site.ts. The WebApplication name is built
+    from it, so the verifier has to know the literal, not import it. */
 const BRAND = "Base64 Studio";
 const HTML_LANG = { en: "en", zh: "zh-CN", de: "de" };
 const DEFAULT_LANG = "en";
@@ -479,6 +479,9 @@ function checkPage(lang, page, file) {
   /* --- Open Graph locale pair --- */
   const ogLocale = attr(html, /<meta property="og:locale" content="([^"]*)"/i);
   ok(/^[a-z]{2}_[A-Z]{2}$/.test(ogLocale || ""), `og:locale is well-formed`, `got ${ogLocale}`);
+  // Tool pages keep the generic card; only the guides declare article.
+  const ogType = attr(html, /<meta property="og:type" content="([^"]*)"/i);
+  ok(ogType === "website", "og:type is website", `got ${ogType}`);
 
   /* --- one H1, and it carries the head term --- */
   ok(h1s.length === 1, `exactly one <h1> (found ${h1s.length})`);
@@ -555,37 +558,64 @@ function checkPage(lang, page, file) {
       offending.length ? `found: ${[...new Set(offending)].join(", ")}` : undefined
     );
 
-    /* --- the four title renderings must agree ---
-     * The tab title, both social-card titles and the structured-data app
-     * name are the same claim shown in four places. Divergence is how a
-     * page ends up optimised in one surface and something else in the
-     * other. */
+    /* --- title trio, and the name that carries the brand ---
+     * <title>, og:title and twitter:title are one claim rendered three
+     * times, so they must be byte-identical. WebApplication.name is
+     * deliberately different: it is the brand prefix plus that title.
+     * The title has a 60-character budget; the structured-data name does
+     * not, which is why the brand lives only here. */
     const ogTitle = attr(html, /<meta property="og:title" content="([^"]*)"/i);
     const twTitle = attr(html, /<meta name="twitter:title" content="([^"]*)"/i);
     const appNode = graph.find((n) => n["@type"] === "WebApplication");
-    const four = {
-      "<title>": title,
-      "og:title": ogTitle,
-      "twitter:title": twTitle,
-      "WebApplication.name": appNode?.name,
-    };
-    const values = Object.values(four).map((v) => (v ?? "").trim());
+    const trio = { "<title>": title, "og:title": ogTitle, "twitter:title": twTitle };
+    const trioValues = Object.values(trio).map((v) => (v ?? "").trim());
     ok(
-      values.every((v) => v && v === values[0]),
-      "title, og:title, twitter:title and WebApplication.name agree",
-      `got ${JSON.stringify(four)}`
+      trioValues.every((v) => v && v === trioValues[0]),
+      "title, og:title and twitter:title are strictly identical",
+      `got ${JSON.stringify(trio)}`
+    );
+    const wantName = `${BRAND} — ${title}`;
+    ok(
+      appNode?.name === wantName,
+      "WebApplication.name is the brand prefix plus the page title",
+      `got ${appNode?.name} want ${wantName}`
     );
 
     // The reverse page's head term is "base64 to image"; "Base64 to PNG"
     // belongs to /base64-to-png/, and a contiguous copy here tells a
     // crawler the two pages compete for the same query.
     if (lang === "en" && page === "decode") {
-      const overlap = Object.entries(four).filter(([, v]) => /base64 to png/i.test(v ?? ""));
+      const overlap = Object.entries({ ...trio, "WebApplication.name": appNode?.name }).filter(
+        ([, v]) => /base64 to png/i.test(v ?? "")
+      );
       ok(
         overlap.length === 0,
-        'no title rendering contains "Base64 to PNG"',
+        'no title or name rendering contains "Base64 to PNG"',
         overlap.map(([k, v]) => `${k}: ${v}`).join(" | ") || undefined
       );
+    }
+  }
+
+  /* --- meta keywords: decode pages leave dedicated terms alone --- */
+  if (page === "decode") {
+    const kw = (attr(html, /<meta name="keywords" content="([^"]*)"/i) ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const dedicated =
+      lang === "en"
+        ? ["base64 to png", "base64 to jpg", "base64 decoder"]
+        : lang === "de"
+          ? ["base64 zu png", "base64 zu jpg", "decoder"]
+          : ["base64 转 png", "base64 转 jpg", "解码器"];
+    const leaks = kw.filter((k) => dedicated.some((d) => k.includes(d)));
+    ok(
+      leaks.length === 0,
+      `keywords leave format/decoder terms to their dedicated pages (${lang})`,
+      leaks.join(", ") || undefined
+    );
+    if (lang === "en") {
+      ok(kw.includes("data uri to image"), "keywords keep the decoder's own terms");
     }
   }
 
@@ -701,6 +731,11 @@ function checkLanding(slug) {
     Object.keys(alternates(html)).length === 0,
     "declares no hreflang set (this page exists in English only)"
   );
+
+  /* --- social card type follows the page kind --- */
+  const ogType = attr(html, /<meta property="og:type" content="([^"]*)"/i);
+  const wantType = LANDING_KIND[slug] === "guide" ? "article" : "website";
+  ok(ogType === wantType, `og:type is ${wantType}`, `got ${ogType}`);
 
   /* --- html lang --- */
   const htmlLang = attr(html, /<html[^>]*\slang="([^"]+)"/i);
@@ -922,6 +957,17 @@ function checkSiteFiles() {
   ok(existsSync(join(OUT, "favicon.svg")), "favicon.svg shipped");
   ok(existsSync(join(OUT, "og-cover.png")), "og-cover.png shipped");
   ok(existsSync(join(OUT, "apple-touch-icon.png")), "apple-touch-icon.png shipped");
+
+  /* --- lastmod has one source: the per-page config ---
+   * Asserted on the source as well as the output, because the failure
+   * this guards against (a build clock) is invisible in a single run:
+   * two builds on one day produce identical dates either way. */
+  const sitemapSource = join("src", "app", "sitemap.ts");
+  if (existsSync(sitemapSource)) {
+    const src = readFileSync(sitemapSource, "utf8");
+    ok(!/new Date\s*\(/.test(src), "sitemap never reads the build clock");
+    ok(/MODIFIED/.test(src), "sitemap lastmod reads the per-page MODIFIED map");
+  }
 
   if (existsSync(sitemap)) {
     const xml = readFileSync(sitemap, "utf8");

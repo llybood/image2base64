@@ -498,24 +498,36 @@ const KEYWORDS: Record<Page, Record<Lang, string[]>> = {
     ]),
   },
   decode: {
-    zh: TARGET_QUERIES_ZH_DECODE.map((t) => t.query).concat([
+    /* The decode keywords are written out rather than derived from the
+       target-query lists: a target query is about the copy the page must
+       contain, while a keyword is a claim about what the page is for.
+       The format and decoder terms now belong to their dedicated pages
+       (/base64-to-png/, /jpg-to-base64/, /base64-decoder/), so they are
+       absent here even though the body still mentions them. */
+    zh: [
+      "base64 转图片",
+      "base64 转图片 在线",
+      "base64 解码",
+      "base64 转图片 工具",
       "base64 解码图片",
       "data uri 转图片",
       "base64 图片还原",
-      "base64 转 jpg",
-    ]),
-    en: TARGET_QUERIES_EN_DECODE.map((t) => t.query).concat([
+    ],
+    en: [
+      "convert base64 to image",
+      "base64 to image converter",
+      "base64 to image online",
+      "decode base64 to image",
       "data uri to image",
-      "base64 decoder",
-      "base64 to jpg",
-      "base64 image decoder",
-    ]),
-    de: TARGET_QUERIES_DE_DECODE.map((t) => t.query).concat([
+    ],
+    de: [
+      "base64 zu bild",
+      "base64 in bild umwandeln",
+      "base64 bild konverter",
+      "base64 dekodieren",
       "data uri zu bild",
       "base64 entschlüsseln",
-      "base64 zu jpg",
-      "base64 bild",
-    ]),
+    ],
   },
 };
 

@@ -1,5 +1,6 @@
 import { FAQ, plain } from "@/lib/faq";
 import {
+  BRAND,
   HTML_LANG,
   MODIFIED,
   TITLES,
@@ -146,7 +147,10 @@ export function JsonLd({ lang, page }: { lang: Lang; page: Page }) {
     "@id": `${abs(path)}#webapp`,
     // Exactly the document title: <title>, og:title, twitter:title and
     // this field are four renderings of one string, not four strings.
-    name: TITLES[page][lang],
+    /* The brand prefix belongs here, not in <title>: the title has a
+       60-character budget and spends it on the head term and formats,
+       while the structured-data name has no such limit. */
+    name: `${BRAND} — ${TITLES[page][lang]}`,
     alternateName: copy.alternateName,
     url: abs(path),
     applicationCategory: "UtilitiesApplication",

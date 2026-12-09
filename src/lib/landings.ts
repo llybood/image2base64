@@ -375,6 +375,9 @@ export const LANDING_GROUPS: { title: string; lede: string; slugs: LandingSlug[]
 export function buildLandingMetadata(slug: LandingSlug): Metadata {
   const l = LANDINGS[slug];
   const path = landingPath(slug);
+  // A guide is an article, so its card type and byline follow the
+  // article; tool pages keep the generic website card and the brand.
+  const isGuide = l.kind === "guide";
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -382,8 +385,7 @@ export function buildLandingMetadata(slug: LandingSlug): Metadata {
     description: l.description,
     keywords: l.keywords,
     applicationName: BRAND,
-    // A guide is bylined by its author; tool pages stay with the brand.
-    authors: [{ name: l.kind === "guide" ? ARTICLE_AUTHOR_NAME : BRAND }],
+    authors: [{ name: isGuide ? ARTICLE_AUTHOR_NAME : BRAND }],
     creator: BRAND,
     publisher: BRAND,
     /* No hreflang set: this page exists in English only. A self-canonical
@@ -401,7 +403,7 @@ export function buildLandingMetadata(slug: LandingSlug): Metadata {
       },
     },
     openGraph: {
-      type: "website",
+      type: isGuide ? "article" : "website",
       siteName: BRAND,
       title: l.title,
       description: l.description,
