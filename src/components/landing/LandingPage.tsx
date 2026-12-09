@@ -17,7 +17,17 @@ import {
 import { Base64DecoderContent, Base64EncoderContent } from "./content/ToolboxContent";
 import { HtmlGuideContent, JavaScriptGuideContent, PythonGuideContent } from "./content/GuideContent";
 import { LANDINGS, type LandingSlug } from "@/lib/landings";
-import { BRAND } from "@/lib/site";
+import { ARTICLE_AUTHOR_NAME } from "@/lib/site";
+
+/** "9 December 2026" from the ISO date stored in the content config. */
+function longDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 /**
  * The single composition for all nine English-only pages.
@@ -37,9 +47,11 @@ export function LandingPage({ slug }: { slug: LandingSlug }) {
 
       {l.kind === "guide" && (
         <div className="container">
+          {/* Same name as the TechArticle author in the JSON-LD: the
+              visible byline and the structured data read one constant. */}
           <p className="byline">
-            By {BRAND} · Published{" "}
-            <time dateTime="2026-12-09">9 December 2026</time>
+            By {ARTICLE_AUTHOR_NAME} · Published{" "}
+            <time dateTime={l.dateModified}>{longDate(l.dateModified)}</time>
           </p>
         </div>
       )}

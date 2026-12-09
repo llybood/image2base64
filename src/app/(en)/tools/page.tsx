@@ -2,7 +2,13 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/Nav";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { Section } from "@/components/sections/Section";
-import { LANDING_GROUPS, LANDINGS, buildToolsMetadata, landingPath } from "@/lib/landings";
+import {
+  LANDING_GROUPS,
+  LANDINGS,
+  TOOLS_LAST_MODIFIED,
+  buildToolsMetadata,
+  landingPath,
+} from "@/lib/landings";
 import { BRAND, TOOLS_PATH, abs } from "@/lib/site";
 
 export const metadata: Metadata = buildToolsMetadata();
@@ -19,6 +25,7 @@ export default function ToolsPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Base64 Studio tools",
+    dateModified: TOOLS_LAST_MODIFIED,
     itemListElement: LANDING_GROUPS.flatMap((g) => g.slugs).map((slug, i) => ({
       "@type": "ListItem",
       position: i + 1,

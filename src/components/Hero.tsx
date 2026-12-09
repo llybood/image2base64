@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { FooterToolsNav } from "./FooterToolsNav";
 import { dict, type Dict } from "@/lib/dict";
 import {
   HTML_LANG,
@@ -72,6 +73,9 @@ export function Footer({ lang, page }: { lang: Lang; page: Page }) {
 
   return (
     <footer className="footer">
+      <div className="container">
+        <FooterToolsNav />
+      </div>
       <div className="container footer__inner">
         <span>{d.footerCopy}</span>
         <span>

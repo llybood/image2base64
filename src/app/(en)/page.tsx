@@ -26,7 +26,14 @@ export default function Page() {
       <Workspace lang="en" />
       <GuideEn />
       <RelatedTools
-        slugs={["png-to-base64", "jpg-to-base64", "svg-to-base64", "base64-to-png"]}
+        slugs={[
+          "decode",
+          "png-to-base64",
+          "jpg-to-base64",
+          "svg-to-base64",
+          "base64-to-png",
+          "base64-decoder",
+        ]}
         heading="Convert a specific image format"
         lede="The same encoder with a page of its own for the format you are working in, plus the reverse tool."
       />

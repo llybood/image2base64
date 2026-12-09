@@ -14,7 +14,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/*?url="],
       },
     ],
+    // No `Host:` line: only Yandex ever consumed it, and an unverifiable
+    // host directive is one more thing a crawler can disagree with.
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

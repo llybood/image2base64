@@ -34,7 +34,7 @@ export function DecodedCard({ api }: { api: DecoderApi }) {
   return (
     <section className="card" id="result">
       <div className="card__head">
-        <h2 className="card__title">{t("decResultTitle")}</h2>
+        <div className="card__title">{t("decResultTitle")}</div>
         <span className={BADGE_CLASS[badge]}>
           <span>{badgeLabel}</span>
         </span>

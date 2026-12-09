@@ -12,9 +12,9 @@ export function SideColumn({ api }: { api: ConverterApi }) {
   return (
     <aside className="col">
       <section className="card" id="formats">
-        <h2 className="card__title card__title--sm" style={{ marginBottom: 14 }}>
+        <div className="card__title card__title--sm" style={{ marginBottom: 14 }}>
           {t("formatsTitle")}
-        </h2>
+        </div>
         <div className="chips">
           {FORMATS.map((f) => (
             <span className="chip" key={f}>
@@ -25,9 +25,9 @@ export function SideColumn({ api }: { api: ConverterApi }) {
       </section>
 
       <section className="card">
-        <h2 className="card__title card__title--sm" style={{ marginBottom: 14 }}>
+        <div className="card__title card__title--sm" style={{ marginBottom: 14 }}>
           {t("limitsTitle")}
-        </h2>
+        </div>
         <ul className="bullets">
           <li>
             <span>
@@ -48,7 +48,7 @@ export function SideColumn({ api }: { api: ConverterApi }) {
 
       <section className="card">
         <div className="card__head" style={{ marginBottom: 12 }}>
-          <h2 className="card__title card__title--sm">{t("listTitle")}</h2>
+          <div className="card__title card__title--sm">{t("listTitle")}</div>
           <button type="button" className="linkish" onClick={clearAll}>
             {t("clearAll")}
           </button>

@@ -28,7 +28,7 @@ export function PasteCard({ api }: { api: DecoderApi }) {
   return (
     <section className="card" id="paste">
       <div className="card__head">
-        <h2 className="card__title">{t("decInputTitle")}</h2>
+        <div className="card__title">{t("decInputTitle")}</div>
         <span className="card__meta">{chars ? t("charCount", { n: formatInt(chars) }) : ""}</span>
       </div>
 

@@ -34,6 +34,33 @@ export type LandingSlug = (typeof LANDING_SLUGS)[number];
     encoder/decoder; `guide` mounts no tool and links back to one. */
 export type LandingKind = "encode" | "decode" | "text" | "guide";
 
+/** The two localized tools, addressed as related cards by the same
+    registry that holds the format pages. */
+export type CoreRelatedRef = "home" | "decode";
+
+export type RelatedRef = LandingSlug | CoreRelatedRef;
+
+export const CORE_RELATED: Record<
+  CoreRelatedRef,
+  { href: string; short: string; blurb: string; kind: LandingKind }
+> = {
+  home: {
+    href: "/",
+    short: "Image to Base64",
+    blurb: "The main converter for any supported image — file, drag, paste or URL.",
+    kind: "encode",
+  },
+  decode: {
+    href: "/base64-to-image/",
+    short: "Base64 to Image",
+    blurb: "Paste base64 or a data URI and download the decoded image.",
+    kind: "decode",
+  },
+};
+
+/** The hub was published with the first batch of English-only pages. */
+export const TOOLS_LAST_MODIFIED = "2026-12-09";
+
 export type LandingTarget = { query: string; probe: string };
 
 export type Landing = {
@@ -41,6 +68,8 @@ export type Landing = {
   kind: LandingKind;
   /** Which direction the text tool should start in (text pages only). */
   textMode?: "encode" | "decode";
+  /** ISO date the page's copy last changed. Sitemap and JSON-LD read it. */
+  dateModified: string;
   title: string;
   description: string;
   h1: string;
@@ -52,8 +81,9 @@ export type Landing = {
   /** Short label for hub and related-tools cards. */
   short: string;
   blurb: string;
-  /** Cards shown at the bottom of this page. */
-  related: LandingSlug[];
+  /** Six cards shown at the bottom of this page, including the two main
+      tools where the current page is not itself one of them. */
+  related: RelatedRef[];
   /** Where a guide sends someone who wants the no-code tool. */
   toolHref?: string;
 };
@@ -62,6 +92,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
   "png-to-base64": {
     slug: "png-to-base64",
     kind: "encode",
+    dateModified: "2026-12-09",
     title: "PNG to Base64 Converter - Encode PNG Images Online",
     description:
       "Convert PNG to base64 online — drop a PNG, paste an image URL or use the clipboard. Get a data URI and raw base64, with nothing uploaded.",
@@ -84,11 +115,12 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "PNG to Base64",
     blurb: "Encode a PNG as a data URI or raw base64 string, locally.",
-    related: ["jpg-to-base64", "svg-to-base64", "base64-to-png", "base64-encoder"],
+    related: ["home", "decode", "jpg-to-base64", "svg-to-base64", "base64-to-png", "base64-encoder"],
   },
   "jpg-to-base64": {
     slug: "jpg-to-base64",
     kind: "encode",
+    dateModified: "2026-12-09",
     title: "JPG to Base64 Converter - Encode JPEG Images Online",
     description:
       "Convert JPG to base64 in your browser. Drop a JPEG, paste an image URL or use the clipboard; copy a data URI or raw base64 — nothing is uploaded.",
@@ -111,11 +143,12 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "JPG to Base64",
     blurb: "Encode a JPEG photograph as base64 text in one step.",
-    related: ["png-to-base64", "svg-to-base64", "base64-to-png", "image-to-base64-html"],
+    related: ["home", "decode", "png-to-base64", "svg-to-base64", "base64-to-png", "image-to-base64-html"],
   },
   "svg-to-base64": {
     slug: "svg-to-base64",
     kind: "encode",
+    dateModified: "2026-12-09",
     title: "SVG to Base64 Converter - Encode SVG as Data URI",
     description:
       "Convert SVG to base64 without corrupting the markup. Paste SVG code or upload a file, copy the data URI, and inline it in CSS or HTML — locally.",
@@ -138,11 +171,12 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "SVG to Base64",
     blurb: "Encode SVG markup as base64 while keeping it exact.",
-    related: ["png-to-base64", "jpg-to-base64", "base64-to-png", "image-to-base64-html"],
+    related: ["home", "decode", "png-to-base64", "jpg-to-base64", "base64-to-png", "image-to-base64-html"],
   },
   "base64-to-png": {
     slug: "base64-to-png",
     kind: "decode",
+    dateModified: "2026-12-09",
     title: "Base64 to PNG Converter - Decode Base64 to PNG Online",
     description:
       "Decode base64 to PNG in the browser. Paste a base64 string or data URI, preview the PNG and download it — the format is read from the bytes, not the label.",
@@ -165,12 +199,13 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "Base64 to PNG",
     blurb: "Decode a base64 string back into a downloadable PNG.",
-    related: ["png-to-base64", "jpg-to-base64", "base64-decoder", "base64-encoder"],
+    related: ["home", "decode", "png-to-base64", "jpg-to-base64", "base64-decoder", "base64-encoder"],
   },
   "base64-decoder": {
     slug: "base64-decoder",
     kind: "text",
     textMode: "decode",
+    dateModified: "2026-12-09",
     title: "Base64 Decoder - Decode Base64 to Text Online",
     description:
       "Decode base64 to text online, entirely in your browser. Paste a string, handle URL-safe and unpadded variants, and read the UTF-8 result instantly.",
@@ -193,12 +228,13 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "Base64 Decoder",
     blurb: "Decode base64 back to UTF-8 text, including URL-safe input.",
-    related: ["base64-encoder", "base64-to-png", "image-to-base64-html", "image-to-base64-javascript"],
+    related: ["home", "decode", "base64-encoder", "base64-to-png", "image-to-base64-html", "image-to-base64-javascript"],
   },
   "base64-encoder": {
     slug: "base64-encoder",
     kind: "text",
     textMode: "encode",
+    dateModified: "2026-12-09",
     title: "Base64 Encoder - Encode Text to Base64 Online",
     description:
       "Encode text to base64 online with UTF-8 support. Paste text, get a standard base64 string instantly, and copy it — nothing leaves your browser.",
@@ -221,12 +257,13 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "Base64 Encoder",
     blurb: "Encode UTF-8 text into a standard base64 string.",
-    related: ["base64-decoder", "base64-to-png", "image-to-base64-javascript", "image-to-base64-html"],
+    related: ["home", "decode", "base64-decoder", "base64-to-png", "image-to-base64-javascript", "image-to-base64-html"],
   },
   "image-to-base64-javascript": {
     slug: "image-to-base64-javascript",
     kind: "guide",
     toolHref: "/",
+    dateModified: "2026-12-09",
     title: "Image to Base64 in JavaScript - FileReader & Canvas",
     description:
       "Working code for image to base64 in JavaScript: FileReader for files, canvas for remote images, and fetch for exact bytes. Copy-paste examples.",
@@ -249,12 +286,13 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "JavaScript Guide",
     blurb: "FileReader, canvas and fetch, with runnable snippets.",
-    related: ["image-to-base64-python", "image-to-base64-html", "png-to-base64", "base64-encoder"],
+    related: ["home", "decode", "image-to-base64-python", "image-to-base64-html", "png-to-base64", "base64-encoder"],
   },
   "image-to-base64-python": {
     slug: "image-to-base64-python",
     kind: "guide",
     toolHref: "/",
+    dateModified: "2026-12-09",
     title: "Image to Base64 in Python - base64.b64encode Guide",
     description:
       "Image to base64 in Python with base64.b64encode, plus data URI building, Pillow conversion and size notes. Runnable examples for scripts and APIs.",
@@ -277,12 +315,13 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "Python Guide",
     blurb: "b64encode, data URIs and Pillow, step by step.",
-    related: ["image-to-base64-javascript", "image-to-base64-html", "png-to-base64", "base64-encoder"],
+    related: ["home", "decode", "image-to-base64-javascript", "image-to-base64-html", "png-to-base64", "base64-encoder"],
   },
   "image-to-base64-html": {
     slug: "image-to-base64-html",
     kind: "guide",
     toolHref: "/",
+    dateModified: "2026-12-09",
     title: "Image to Base64 in HTML - Data URI img src Guide",
     description:
       "Image to base64 in HTML: build a data URI, use it in img src and CSS, and know when inlining beats a file request. Example markup included.",
@@ -305,7 +344,7 @@ export const LANDINGS: Record<LandingSlug, Landing> = {
     ],
     short: "HTML Guide",
     blurb: "Data URI syntax for img src, CSS and email.",
-    related: ["image-to-base64-javascript", "image-to-base64-python", "svg-to-base64", "base64-encoder"],
+    related: ["home", "decode", "image-to-base64-javascript", "image-to-base64-python", "svg-to-base64", "base64-encoder"],
   },
 };
 

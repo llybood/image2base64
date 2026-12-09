@@ -1,7 +1,7 @@
 import { plain } from "@/lib/faq";
 import { LANDING_FAQ } from "@/lib/landingFaq";
 import { LANDINGS, landingUrl, type LandingSlug } from "@/lib/landings";
-import { BRAND, TOOLS_PATH, abs } from "@/lib/site";
+import { ARTICLE_AUTHOR, BRAND, TOOLS_PATH, abs } from "@/lib/site";
 
 /**
  * Structured data for an English-only page.
@@ -71,9 +71,11 @@ export function LandingJsonLd({ slug }: { slug: LandingSlug }) {
           description: l.description,
           inLanguage: "en",
           mainEntityOfPage: url,
-          datePublished: "2026-12-09",
-          dateModified: "2026-12-09",
-          author: { "@type": "Organization", name: BRAND },
+          datePublished: l.dateModified,
+          dateModified: l.dateModified,
+          // A Person, not the brand. The name itself lives in one
+          // constant in site.ts so the visible byline stays in step.
+          author: ARTICLE_AUTHOR,
           publisher: { "@type": "Organization", name: BRAND },
           keywords: l.keywords.join(", "),
         }
@@ -87,6 +89,7 @@ export function LandingJsonLd({ slug }: { slug: LandingSlug }) {
           operatingSystem: "Any",
           browserRequirements: "Requires JavaScript",
           inLanguage: "en",
+          dateModified: l.dateModified,
           isAccessibleForFree: true,
           description: l.description,
           featureList,

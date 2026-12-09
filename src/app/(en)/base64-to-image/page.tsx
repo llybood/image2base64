@@ -20,7 +20,14 @@ export default function Page() {
       <Decoder lang="en" />
       <GuideEnDecode />
       <RelatedTools
-        slugs={["base64-to-png", "base64-decoder", "png-to-base64", "base64-encoder"]}
+        slugs={[
+          "home",
+          "base64-to-png",
+          "png-to-base64",
+          "jpg-to-base64",
+          "svg-to-base64",
+          "base64-decoder",
+        ]}
         heading="More base64 tools"
         lede="Format-specific decoders and the text counterpart, all running in the browser."
       />

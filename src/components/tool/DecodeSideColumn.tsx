@@ -15,9 +15,9 @@ export function DecodeSideColumn({ api }: { api: DecoderApi }) {
   return (
     <aside className="col">
       <section className="card" id="formats">
-        <h2 className="card__title card__title--sm" style={{ marginBottom: 14 }}>
+        <div className="card__title card__title--sm" style={{ marginBottom: 14 }}>
           {t("decFormatsTitle")}
-        </h2>
+        </div>
         <div className="chips">
           {FORMATS.map((f) => (
             <span className="chip" key={f}>
@@ -28,9 +28,9 @@ export function DecodeSideColumn({ api }: { api: DecoderApi }) {
       </section>
 
       <section className="card">
-        <h2 className="card__title card__title--sm" style={{ marginBottom: 14 }}>
+        <div className="card__title card__title--sm" style={{ marginBottom: 14 }}>
           {t("decLimitsTitle")}
-        </h2>
+        </div>
         <ul className="bullets">
           <li>
             <span>

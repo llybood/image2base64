@@ -17,7 +17,10 @@ export function UploadCard({ api }: { api: ConverterApi }) {
   return (
     <section className="card" id="upload">
       <div className="card__head">
-        <h2 className="card__title">{t("uploadTitle")}</h2>
+        {/* A div, not an h2: the card title is a UI label, and the page's
+            outline should consist of the article's headings only. The
+            class carries the styling. */}
+        <div className="card__title">{t("uploadTitle")}</div>
         <span className="card__meta">{count}</span>
       </div>
 

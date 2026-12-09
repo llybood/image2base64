@@ -521,6 +521,17 @@ button,input,textarea{ font:inherit; color:inherit; }
 }
 .footer a{ color:var(--primary); text-decoration:none; }
 .footer a:hover{ text-decoration:underline; }
+/* Site-wide tool links. Four columns on desktop, two on phones; the
+   labels are spans, not headings, so the footer stays out of the
+   document outline. */
+.footer__tools{
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:24px 32px;
+  padding-bottom:20px;
+  font-size:12px; line-height:1.8;
+}
+.footer__col{ display:flex; flex-direction:column; gap:4px; }
+.footer__h{ font-weight:600; color:var(--ink); margin-bottom:4px; }
 
 /* ============================================================
    Responsive
@@ -553,6 +564,7 @@ button,input,textarea{ font:inherit; color:inherit; }
   .metastrip__thumb{ width:48px; height:48px; }
   .result__note{ margin-left:0; width:100%; }
   .result__actions .btn{ flex:1 1 auto; }
+  .footer__tools{ grid-template-columns:repeat(2,minmax(0,1fr)); }
   .toasts{ bottom:16px; }
 }
 @media (prefers-reduced-motion:reduce){

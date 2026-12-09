@@ -19,7 +19,7 @@ export function ResultCard({ api }: { api: ConverterApi }) {
   return (
     <section className="card" id="result">
       <div className="card__head">
-        <h2 className="card__title">{t("resultTitle")}</h2>
+        <div className="card__title">{t("resultTitle")}</div>
         <span className={BADGE_CLASS[badge]}>
           <span>
             {badge === "idle"

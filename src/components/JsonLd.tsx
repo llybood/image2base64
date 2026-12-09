@@ -1,7 +1,7 @@
 import { FAQ, plain } from "@/lib/faq";
 import {
-  BRAND,
   HTML_LANG,
+  MODIFIED,
   TITLES,
   abs,
   pagePath,
@@ -95,11 +95,11 @@ const LD_COPY: Record<Page, Record<Lang, LdCopy>> = {
     en: {
       alternateName: "Base64 to Image Converter",
       description:
-        "A free online base64 to image converter. Paste a base64 string or a data URI, decode it back into a PNG, JPG, WebP or SVG file, and download the bytes — all in the browser.",
+        "A free online base64 to image converter. Paste a base64 string or a data URI and decode it to a JPG, WebP, SVG, GIF or PNG file, then download the bytes — all in the browser.",
       featureList: [
         "Convert base64 to image by pasting a raw string, a data URI, a CSS url() or an img src",
         "Decode base64 to image without any prefix — the real format is read from the magic bytes",
-        "Download the decoded bytes as PNG, JPG, GIF, WebP, BMP, ICO, SVG or AVIF",
+        "Download the decoded bytes as JPG, WebP, SVG, PNG, GIF, BMP, ICO or AVIF",
         "Live validation: empty input, illegal characters and oversized payloads are reported separately",
         "English, Chinese and German interface",
         "Runs entirely in the browser — the string is never uploaded",
@@ -144,7 +144,9 @@ export function JsonLd({ lang, page }: { lang: Lang; page: Page }) {
   const webApp = {
     "@type": "WebApplication",
     "@id": `${abs(path)}#webapp`,
-    name: `${BRAND} — ${TITLES[page][lang]}`,
+    // Exactly the document title: <title>, og:title, twitter:title and
+    // this field are four renderings of one string, not four strings.
+    name: TITLES[page][lang],
     alternateName: copy.alternateName,
     url: abs(path),
     applicationCategory: "UtilitiesApplication",
@@ -152,6 +154,7 @@ export function JsonLd({ lang, page }: { lang: Lang; page: Page }) {
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript",
     inLanguage: HTML_LANG[lang],
+    dateModified: MODIFIED[page][lang],
     isAccessibleForFree: true,
     description: copy.description,
     featureList: copy.featureList,

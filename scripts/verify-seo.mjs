@@ -194,6 +194,23 @@ const LANDING_TARGETS = {
 const TOOLS_PATH = "/tools/";
 const landingPath = (slug) => `/${slug}/`;
 
+/* Every page must reach all eight tool pages and the three guides from
+ * its footer, so no page depends on the hub or on a related-tools block
+ * to be discoverable. Mirrors src/lib/toolLinks.ts. */
+const FOOTER_TOOL_PATHS = [
+  "/",
+  "/base64-to-image/",
+  "/png-to-base64/",
+  "/jpg-to-base64/",
+  "/svg-to-base64/",
+  "/base64-to-png/",
+  "/base64-decoder/",
+  "/base64-encoder/",
+];
+const GUIDE_SLUGS = LANDING_SLUGS.filter((slug) => LANDING_KIND[slug] === "guide");
+const FOOTER_GUIDE_PATHS = GUIDE_SLUGS.map(landingPath);
+const FOOTER_LINK_PATHS = [...FOOTER_TOOL_PATHS, ...FOOTER_GUIDE_PATHS];
+
 const CJK = /[\u2E80-\u9FFF\uFF00-\uFF60\u3000-\u303F]/;
 const width = (s) => [...s].reduce((n, c) => n + (CJK.test(c) ? 2 : 1), 0);
 
@@ -283,6 +300,36 @@ function sameMap(a, b) {
   if (ka.length !== kb.length) return false;
   if (!ka.every((k, i) => k === kb[i])) return false;
   return ka.every((k) => a[k] === b[k]);
+}
+
+/** The page's <footer> block. Both footer variants render the full
+    site-wide nav, so the assertion is scoped here rather than to the
+    whole document, where a related-tools card could mask a missing
+    footer link. */
+function footerHtml(html) {
+  const m = /<footer[\s\S]*?<\/footer>/i.exec(html);
+  return m ? m[0] : "";
+}
+
+/** All JSON-LD nodes from a document, flattening @graph and arrays. */
+function ldNodes(html) {
+  const nodes = [];
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(m[1]);
+      nodes.push(...(Array.isArray(parsed) ? parsed : parsed["@graph"] || [parsed]));
+    } catch {
+      /* A malformed block is reported by the page-level parse check. */
+    }
+  }
+  return nodes;
+}
+
+/** Number of cards inside the page's related-tools section, or null. */
+function relatedCardCount(html) {
+  const m = /<section[^>]*id="related"[^>]*>([\s\S]*?)<\/section>/i.exec(html);
+  if (!m) return null;
+  return [...m[1].matchAll(/<a class="mini"/g)].length;
 }
 
 /**
@@ -504,7 +551,62 @@ function checkPage(lang, page, file) {
       "JSON-LD names no other page of this site",
       offending.length ? `found: ${[...new Set(offending)].join(", ")}` : undefined
     );
+
+    /* --- the four title renderings must agree ---
+     * The tab title, both social-card titles and the structured-data app
+     * name are the same claim shown in four places. Divergence is how a
+     * page ends up optimised in one surface and something else in the
+     * other. */
+    const ogTitle = attr(html, /<meta property="og:title" content="([^"]*)"/i);
+    const twTitle = attr(html, /<meta name="twitter:title" content="([^"]*)"/i);
+    const appNode = graph.find((n) => n["@type"] === "WebApplication");
+    const four = {
+      "<title>": title,
+      "og:title": ogTitle,
+      "twitter:title": twTitle,
+      "WebApplication.name": appNode?.name,
+    };
+    const values = Object.values(four).map((v) => (v ?? "").trim());
+    ok(
+      values.every((v) => v && v === values[0]),
+      "title, og:title, twitter:title and WebApplication.name agree",
+      `got ${JSON.stringify(four)}`
+    );
+
+    // The reverse page's head term is "base64 to image"; "Base64 to PNG"
+    // belongs to /base64-to-png/, and a contiguous copy here tells a
+    // crawler the two pages compete for the same query.
+    if (lang === "en" && page === "decode") {
+      const overlap = Object.entries(four).filter(([, v]) => /base64 to png/i.test(v ?? ""));
+      ok(
+        overlap.length === 0,
+        'no title rendering contains "Base64 to PNG"',
+        overlap.map(([k, v]) => `${k}: ${v}`).join(" | ") || undefined
+      );
+    }
   }
+
+  /* --- footer: every tool page and guide is one hop away --- */
+  const foot = footerHtml(html);
+  ok(!!foot, "has a <footer> block");
+  for (const href of FOOTER_LINK_PATHS) {
+    ok(foot.includes(`href="${href}"`), `footer links to ${href}`);
+  }
+
+  /* --- related cards: six per block, as the registry declares --- */
+  const relatedCount = relatedCardCount(html);
+  if (relatedCount !== null) {
+    ok(
+      relatedCount >= 6,
+      `related-tools block has at least 6 cards (found ${relatedCount})`
+    );
+  }
+
+  /* --- tool card titles are UI labels, not headings --- */
+  ok(
+    !/<h2[^>]*class="[^"]*card__title/i.test(html),
+    "no tool-card title is rendered as an H2"
+  );
 
   /* --- cross-language links, reachable without JS --- */
   // Every other language *of this page* — not just one, and not the
@@ -631,6 +733,29 @@ function checkLanding(slug) {
     `found: ${[...landingLinks].join(", ")}`
   );
 
+  /* --- footer: every tool page and guide is one hop away --- */
+  const foot = footerHtml(html);
+  ok(!!foot, "has a <footer> block");
+  for (const href of FOOTER_LINK_PATHS) {
+    ok(foot.includes(`href="${href}"`), `footer links to ${href}`);
+  }
+
+  /* --- related cards: six per block on every landing page --- */
+  const relatedCount = relatedCardCount(html);
+  ok(relatedCount !== null, 'has a "Related base64 tools" block');
+  if (relatedCount !== null) {
+    ok(
+      relatedCount >= 6,
+      `related-tools block has at least 6 cards (found ${relatedCount})`
+    );
+  }
+
+  /* --- tool card titles are UI labels, not headings --- */
+  ok(
+    !/<h2[^>]*class="[^"]*card__title/i.test(html),
+    "no tool-card title is rendered as an H2"
+  );
+
   /* --- structured data --- */
   const jsonLdBlocks = [
     ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi),
@@ -657,6 +782,35 @@ function checkLanding(slug) {
     if (wanted === "WebApplication") {
       const app = graph.find((n) => n["@type"] === "WebApplication");
       ok(app?.offers?.price === "0", "WebApplication declares a free offer");
+    }
+    if (wanted === "TechArticle") {
+      const art = graph.find((n) => n["@type"] === "TechArticle");
+      // A bylined article credits a person; the brand is the publisher.
+      ok(
+        art?.author?.["@type"] === "Person",
+        "TechArticle author is a Person",
+        `got ${art?.author?.["@type"]}`
+      );
+      const authorName = art?.author?.name;
+      ok(
+        typeof authorName === "string" && authorName.trim().length > 1,
+        "TechArticle author has a name"
+      );
+      ok(
+        typeof authorName === "string" && text.includes(`by ${authorName.toLowerCase()}`),
+        "visible byline names the structured-data author",
+        `looking for "By ${authorName}"`
+      );
+      ok(
+        typeof art?.datePublished === "string" && art.datePublished.includes("2026-"),
+        "TechArticle declares a publication date",
+        `got ${art?.datePublished}`
+      );
+      ok(
+        art?.datePublished === art?.dateModified,
+        "guide datePublished and dateModified agree (the copy shipped once)",
+        `published ${art?.datePublished}, modified ${art?.dateModified}`
+      );
     }
     ok(!JSON.stringify(graph).includes("aggregateRating"), "no fabricated aggregateRating");
   }
@@ -717,6 +871,13 @@ function checkToolsHub() {
 
   for (const slug of LANDING_SLUGS) {
     ok(html.includes(`href="${landingPath(slug)}"`), `links to /${slug}/`);
+  }
+
+  /* --- footer: every tool page and guide is one hop away --- */
+  const foot = footerHtml(html);
+  ok(!!foot, "has a <footer> block");
+  for (const href of FOOTER_LINK_PATHS) {
+    ok(foot.includes(`href="${href}"`), `footer links to ${href}`);
   }
 
   const jsonLdBlocks = [
@@ -832,10 +993,79 @@ function checkSiteFiles() {
         `got ${xd[1]}`
       );
     }
+
+    /*
+     * Per-entry lastmod.
+     *
+     * A build stamp gives every URL the same date, which teaches a
+     * crawler to ignore lastmod altogether. Each entry must carry the
+     * page's own date, and that date must be the one its structured
+     * data publishes — two places writing one fact is the only way the
+     * two can be checked against each other.
+     */
+    const lastmodByPath = new Map();
+    for (const b of blocks) {
+      const loc = pathOf(/<loc>([^<]+)<\/loc>/.exec(b)?.[1] ?? "");
+      const lm = /<lastmod>([^<]+)<\/lastmod>/.exec(b)?.[1];
+      if (loc) lastmodByPath.set(loc, lm);
+    }
+    const dates = [...lastmodByPath.values()].filter(Boolean);
+    ok(
+      new Set(dates).size >= 2,
+      `sitemap has at least two distinct lastmod values (found ${new Set(dates).size})`
+    );
+    ok(
+      dates.every((d) => /^\d{4}-\d{2}-\d{2}/.test(d)),
+      "every sitemap entry carries a lastmod date"
+    );
+
+    const fileForPath = (p) => join(OUT, ...p.split("/").filter(Boolean), "index.html");
+    let matched = 0;
+    for (const [p, lm] of lastmodByPath) {
+      const f = fileForPath(p);
+      if (!lm || !existsSync(f)) continue;
+      const node = ldNodes(readFileSync(f, "utf8")).find((n) =>
+        ["WebApplication", "TechArticle", "ItemList"].includes(n["@type"])
+      );
+      if (!node?.dateModified) continue;
+      matched++;
+      ok(
+        node.dateModified === lm,
+        `lastmod for ${p} matches its JSON-LD dateModified (${lm})`,
+        `JSON-LD has ${node.dateModified}`
+      );
+    }
+    ok(
+      matched === lastmodByPath.size,
+      `every sitemap entry's lastmod is backed by page data (${matched}/${lastmodByPath.size})`
+    );
+
+    // The guides shipped on 9 December; their copy has not changed since.
+    for (const slug of GUIDE_SLUGS) {
+      const p = landingPath(slug);
+      ok(
+        lastmodByPath.get(p) === "2026-12-09",
+        `guide ${p} lastmod is its publication date (2026-12-09)`,
+        `got ${lastmodByPath.get(p)}`
+      );
+    }
   }
   if (existsSync(robots)) {
     const txt = readFileSync(robots, "utf8");
     ok(/Sitemap:/i.test(txt), "robots.txt points at the sitemap");
+    // Host: was a Yandex-only hint; with the directive gone the file
+    // contains nothing a crawler can interpret two ways.
+    ok(!/^\s*Host:/im.test(txt), "robots.txt has no Host: directive");
+    const unknown = txt
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .filter((line) => !/^(User-Agent|Allow|Disallow|Sitemap):/i.test(line));
+    ok(
+      unknown.length === 0,
+      "robots.txt contains only User-Agent / Allow / Disallow / Sitemap",
+      unknown.join(" | ") || undefined
+    );
   }
 }
 

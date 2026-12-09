@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import {
   DEFAULT_LANG,
   LANGS,
+  MODIFIED,
   PAGES,
   TOOLS_PATH,
   absoluteHreflangMap,
@@ -10,24 +11,19 @@ import {
   type Lang,
   type Page,
 } from "@/lib/site";
-import { LANDING_SLUGS, landingPath } from "@/lib/landings";
+import { LANDINGS, LANDING_SLUGS, TOOLS_LAST_MODIFIED, landingPath } from "@/lib/landings";
 
 export const dynamic = "force-static";
 
 /**
- * Build-date stamp using local calendar values.
- * `toISOString().slice(0,10)` reads the UTC date and rolls back a day for
- * builds run in the early morning at UTC+8, so it is avoided here.
+ * Dates come from the content config, one per page, never from the
+ * build clock. A build stamp would tell a crawler that all sixteen URLs
+ * changed on the same day — which is both untrue and the fastest way to
+ * teach it to ignore lastmod entirely. `dateModified` in each page's
+ * JSON-LD reads the same field, so the sitemap and the structured data
+ * can never disagree.
  */
-function buildDate(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = buildDate();
-
   // One entry per (page, language) pair — the localized site. The
   // English-only tool and guide pages are appended below.
   //
@@ -44,7 +40,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const page of PAGES) {
     const languages = absoluteHreflangMap(page);
     for (const lang of LANGS) {
-      entries.push(entry(lang, page, languages, lastModified));
+      entries.push(entry(lang, page, languages, MODIFIED[page][lang]));
     }
   }
 
@@ -53,7 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // hub leads its group with the highest priority.
   entries.push({
     url: abs(TOOLS_PATH),
-    lastModified,
+    lastModified: TOOLS_LAST_MODIFIED,
     changeFrequency: "monthly",
     priority: 0.9,
   });
@@ -61,7 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const slug of LANDING_SLUGS) {
     entries.push({
       url: abs(landingPath(slug)),
-      lastModified,
+      lastModified: LANDINGS[slug].dateModified,
       changeFrequency: "monthly",
       priority: 0.8,
     });

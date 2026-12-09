@@ -1,3 +1,4 @@
+import { FooterToolsNav } from "@/components/FooterToolsNav";
 import { BRAND, TOOLS_PATH } from "@/lib/site";
 
 /**
@@ -8,6 +9,9 @@ import { BRAND, TOOLS_PATH } from "@/lib/site";
 export function LandingFooter() {
   return (
     <footer className="footer">
+      <div className="container">
+        <FooterToolsNav />
+      </div>
       <div className="container footer__inner">
         <span>{BRAND} · free browser-based tools, no sign-up required</span>
         <span>

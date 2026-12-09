@@ -101,9 +101,12 @@ export function TextTool({ mode: initialMode }: { mode: Mode }) {
         <div className="col">
           <section className="card" aria-labelledby="text-tool-title">
             <div className="card__head">
-              <h2 className="card__title" id="text-tool-title">
+              {/* A UI label, kept out of the heading outline — the
+                  article's own H2s are the page's structure. The id
+                  still backs the section's aria-labelledby. */}
+              <div className="card__title" id="text-tool-title">
                 {mode === "encode" ? "Text to base64" : "Base64 to text"}
-              </h2>
+              </div>
               <span className="card__meta">{input.length.toLocaleString()} characters</span>
             </div>
 
@@ -175,9 +178,9 @@ export function TextTool({ mode: initialMode }: { mode: Mode }) {
 
           <section className="card" aria-labelledby="text-result-title">
             <div className="card__head">
-              <h2 className="card__title card__title--sm" id="text-result-title">
+              <div className="card__title card__title--sm" id="text-result-title">
                 {mode === "encode" ? "Base64 output" : "Decoded text"}
-              </h2>
+              </div>
               <span className={`badge ${result.output ? "badge--ok" : "badge--busy"}`}>
                 {result.output ? "Ready" : "Waiting for input"}
               </span>
@@ -219,7 +222,7 @@ export function TextTool({ mode: initialMode }: { mode: Mode }) {
         <aside className="col">
           <section className="card">
             <div className="card__head">
-              <h2 className="card__title card__title--sm">How this tool runs</h2>
+              <div className="card__title card__title--sm">How this tool runs</div>
             </div>
             <div className="prose">
               <ul>

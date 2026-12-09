@@ -397,7 +397,11 @@ export const TITLES: Record<Page, Record<Lang, string>> = {
   },
   decode: {
     zh: "Base64 转图片在线工具 - Base64 解码还原 PNG/JPG 图片",
-    en: "Base64 to Image Converter - Convert Base64 to PNG Online",
+    /* "Base64 to PNG" belongs to /base64-to-png/, the format page. The
+       main decoder keeps the head term ("base64 to image") and names the
+       formats it also handles, so the two pages do not compete for one
+       query. */
+    en: "Base64 to Image Converter - Decode JPG, WebP or SVG Online",
     de: "Base64 zu Bild Konverter - Base64 dekodieren zu PNG",
   },
 };
@@ -414,10 +418,37 @@ export const DESCRIPTIONS: Record<Page, Record<Lang, string>> = {
   },
   decode: {
     zh: "免费在线 Base64 转图片工具：粘贴 Base64 字符串或 Data URI 即可解码还原为 PNG、JPG、WebP、SVG 图片，可预览与下载，全程浏览器本地处理。",
-    en: "Free base64 to image converter — paste a base64 string or a data URI, decode it back to a PNG, JPG, WebP or SVG file, and download it. Nothing is uploaded.",
+    /* PNG is listed last on purpose: /base64-to-png/ is the PNG page. */
+    en: "Free base64 to image converter — paste a base64 string or data URI and decode it to JPG, WebP, SVG, GIF or PNG, then download the file. Nothing is uploaded.",
     de: "Kostenloser Base64-zu-Bild-Konverter: Base64-String oder Data URI einfügen und zurück in eine PNG-, JPG-, WebP- oder SVG-Datei dekodieren – mit Vorschau, ohne Upload.",
   },
 };
+
+/**
+ * Last content revision per page and language, as an ISO date.
+ *
+ * Sitemap lastmod and JSON-LD dateModified both read this map, so the
+ * two machine-readable claims cannot drift apart. A page's date moves
+ * only when its copy does; the footer and other shared chrome are not
+ * "content" for this purpose.
+ */
+export const MODIFIED: Record<Page, Record<Lang, string>> = {
+  encode: { en: "2026-12-09", de: "2026-12-09", zh: "2026-12-09" },
+  decode: { en: "2026-12-10", de: "2026-12-09", zh: "2026-12-09" },
+};
+
+/**
+ * Byline for the developer guides. Operations supplies the display name;
+ * both the visible byline and TechArticle read this constant, so changing
+ * it once updates the page and the structured data together. The brief
+ * asks for a Person rather than the brand, hence the type split below.
+ */
+export const ARTICLE_AUTHOR_NAME = "Base64 Studio";
+
+export const ARTICLE_AUTHOR = {
+  "@type": "Person",
+  name: ARTICLE_AUTHOR_NAME,
+} as const;
 
 export const OG_ALT: Record<Page, Record<Lang, string>> = {
   encode: {
